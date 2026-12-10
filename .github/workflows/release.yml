@@ -1,0 +1,203 @@
+# Release pipeline, one job per stage so SignPath code signing sits between them without reworking anything:
+#   build -> sign-dll (optional) -> package -> sign-installer (optional) -> publish
+# Signing is off until the repository variable SIGNPATH_ENABLED is set to 'true' (see "Code signing" in docs/RELEASING.md).
+# With it off, the sign-* jobs are skipped and the unsigned DLL and setup exe are released exactly as before.
+# All jobs run on GitHub-hosted runners (a SignPath Foundation requirement).
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x86 }
+      - name: Build and unit tests
+        shell: pwsh
+        run: ./build/ci.ps1 -Stage Build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-dll
+          path: out/build/dinput8.dll
+          if-no-files-found: error
+
+  sign-dll:
+    needs: build
+    if: vars.SIGNPATH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    # A manual approval in SignPath can take hours; the job limit on GitHub-hosted runners is 6 hours (360 minutes).
+    timeout-minutes: 360
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-dll
+          path: unsigned
+      # The artifact SignPath signs is the one uploaded by this job (upload-artifact v4+ is required). The default upload is a
+      # ZIP, so the SignPath artifact configuration must have a <zip-file> root (see docs/RELEASING.md).
+      - name: Upload the DLL for signing
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-dll-for-signing
+          path: unsigned/dinput8.dll
+          if-no-files-found: error
+      # signpath/github-action-submit-signing-request major version v3 confirmed against docs.signpath.io/trusted-build-systems/github.
+      - name: Sign the DLL (SignPath)
+        # Pin to the commit SHA of the verified release once the first signed run has succeeded.
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_DLL_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          # The default wait is 600 seconds; every release needs a manual approval, which takes far longer. 21000 seconds
+          # (5 h 50 min) stays inside the 6 hour job limit.
+          wait-for-completion-timeout-in-seconds: 21000
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-dll
+          path: signed/dinput8.dll
+          if-no-files-found: error
+
+  package:
+    needs: [build, sign-dll]
+    # Runs when the build succeeded and signing either succeeded or was not enabled; a failed or rejected signing stops the release.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.sign-dll.result == 'success' || needs.sign-dll.result == 'skipped') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-dll
+          path: dll/unsigned
+      - uses: actions/download-artifact@v4
+        if: needs.sign-dll.result == 'success'
+        with:
+          name: signed-dll
+          path: dll/signed
+      # The signed DLL when signing ran, else the unsigned one. The zip and the setup exe both get this same file.
+      - name: Choose the DLL
+        id: dll
+        shell: pwsh
+        env:
+          SIGNED: ${{ needs.sign-dll.result == 'success' }}
+        run: |
+          $path = if ($env:SIGNED -eq 'true') { 'dll/signed/dinput8.dll' } else { 'dll/unsigned/dinput8.dll' }
+          if (-not (Test-Path $path)) { throw "missing $path" }
+          $vi = (Get-Item $path).VersionInfo
+          if ($vi.ProductName -ne 'CoCFix') { throw "ProductName of $path is '$($vi.ProductName)', expected CoCFix" }
+          if ($env:SIGNED -eq 'true') {
+            # UNVERIFIED: 'Valid' assumes the runner trusts the SignPath Foundation certificate chain; relax if the first signed run reports otherwise.
+            $sig = Get-AuthenticodeSignature $path
+            if ($sig.Status -ne 'Valid') { throw "signature of $path is $($sig.Status): $($sig.StatusMessage)" }
+            Write-Host "Signed by $($sig.SignerCertificate.Subject)"
+          }
+          "path=$path" >> $env:GITHUB_OUTPUT
+      - name: Package and installer tests
+        shell: pwsh
+        run: ./build/ci.ps1 -Stage Package -DllPath '${{ steps.dll.outputs.path }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-exe
+          path: out/dist/*-setup.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-zip
+          path: out/dist/*.zip
+          if-no-files-found: error
+
+  sign-installer:
+    needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' && vars.SIGNPATH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup-exe
+          path: unsigned
+      # The default upload is a ZIP: the artifact configuration needs a <zip-file> root with a pe-file for the setup exe.
+      - name: Upload the setup exe for signing
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-exe-for-signing
+          path: unsigned/*-setup.exe
+          if-no-files-found: error
+      - name: Sign the setup exe (SignPath)
+        # Pin to the commit SHA of the verified release once the first signed run has succeeded.
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_INSTALLER_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21000
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-setup-exe
+          path: signed/*-setup.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [package, sign-installer]
+    if: ${{ !cancelled() && needs.package.result == 'success' && (needs.sign-installer.result == 'success' || needs.sign-installer.result == 'skipped') }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-zip
+          path: out/dist
+      # The signed setup exe when signing ran, else the one the package job built.
+      - uses: actions/download-artifact@v4
+        if: needs.sign-installer.result == 'success'
+        with:
+          name: signed-setup-exe
+          path: out/dist
+      - uses: actions/download-artifact@v4
+        if: needs.sign-installer.result != 'success'
+        with:
+          name: setup-exe
+          path: out/dist
+      - name: Checksums over the final files
+        shell: pwsh
+        run: ./build/ci.ps1 -Stage Hash
+      - name: Release notes
+        uses: orhun/git-cliff-action@v4
+        id: notes
+        with:
+          args: --latest --strip header
+        env: { OUTPUT: RELEASE_NOTES.md }
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $files = @(Get-ChildItem out/dist/*.zip, out/dist/*-setup.exe, out/dist/SHA256SUMS.txt | ForEach-Object FullName)
+          if ($files.Count -ne 3) { throw "expected 3 release files, found $($files.Count): $files" }
+          gh release create $env:TAG @files --title "CoCFix $env:TAG" --notes-file RELEASE_NOTES.md
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed ($LASTEXITCODE)" }

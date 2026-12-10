@@ -1,0 +1,37 @@
+name: ci
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x86 }
+      - name: Build, test, package
+        shell: pwsh
+        run: ./build/ci.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoCFix
+          path: |
+            out/dist/*.zip
+            out/dist/*-setup.exe
+            out/dist/SHA256SUMS.txt
+  commits:
+    # Conventional-commit check; also the job to try locally with `act`.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Release notes preview
+        uses: orhun/git-cliff-action@v4
+        with:
+          args: --unreleased
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DavidAnson/markdownlint-cli2-action@v19

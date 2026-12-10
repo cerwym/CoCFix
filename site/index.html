@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoCFix - Call of Cthulhu: Dark Corners of the Earth</title>
+<meta name="description" content="Widescreen, frame pacing, controller, lighting and crash fixes for Call of Cthulhu: Dark Corners of the Earth on Steam and GOG.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>CoCFix</h1>
+  <p>Fixes for <em>Call of Cthulhu: Dark Corners of the Earth</em> on Steam and GOG</p>
+  <nav>
+    <a class="button" href="https://github.com/cerwym/CoCFix/releases/latest">Download</a>
+    <a href="#bugs">Report a bug</a>
+    <a href="https://github.com/cerwym/CoCFix">Source</a>
+  </nav>
+</header>
+
+<main>
+<section>
+  <h2>What it does</h2>
+  <ul>
+    <li><strong>Widescreen.</strong> The real aspect ratio, desktop resolution and refresh rate in a borderless window. Menus, HUD and videos stay in a centred 4:3 area.</li>
+    <li><strong>Frame pacing.</strong> A 60 fps limiter, because the engine misbehaves above that.</li>
+    <li><strong>Graphics.</strong> Anisotropic filtering, antialiasing, a working Brightness slider and the Xbox menu background.</li>
+    <li><strong>Lighting.</strong> PC, Xbox or custom lighting, selectable in Options &gt; Video.</li>
+    <li><strong>Controller.</strong> Analogue movement, rumble, lean, the Xbox layouts and button prompts.</li>
+    <li><strong>Stability.</strong> Readable crash reports and a fix for the raindrop artefact.</li>
+  </ul>
+  <p>No game file is modified. Uninstall from Windows Settings (installer), or delete one DLL (zip).</p>
+</section>
+
+<section>
+  <h2>Install</h2>
+  <ol>
+    <li>Download <code>CoCFix-&lt;version&gt;-setup.exe</code> from the <a href="https://github.com/cerwym/CoCFix/releases/latest">latest release</a> and run it. It finds the Steam or GOG install. The installer is not code-signed, so Windows SmartScreen may ask for confirmation.</li>
+    <li>Prefer a manual copy? Download the zip instead and copy <code>Engine\dinput8.dll</code> into the game's <code>Engine</code> folder, next to <code>CoCMainWin32.exe</code>.</li>
+    <li>Start the game. Press <kbd>F10</kbd> for the settings window.</li>
+  </ol>
+  <p>Every setting is listed in the <a href="https://github.com/cerwym/CoCFix/blob/master/docs/SETTINGS.md">settings reference</a>.</p>
+</section>
+
+<section id="bugs">
+  <h2>Report a bug</h2>
+  <p>A report is easiest to fix when it includes the log file.</p>
+  <ol>
+    <li>Reproduce the problem, then close the game.</li>
+    <li>Open the game's <code>Engine</code> folder (in game: <strong>F10 &gt; Open log folder</strong>).</li>
+    <li>Keep <code>cocfix.log</code>. After a crash, also keep the newest file in <code>Engine\crashes</code>.</li>
+    <li>Press the button below and drag those files into the form.</li>
+  </ol>
+  <p><a class="button" href="https://github.com/cerwym/CoCFix/issues/new?template=bug_report.yml">Report a bug</a></p>
+  <p class="small">Reports are GitHub issues, so a free GitHub account is needed.</p>
+</section>
+</main>
+
+<footer>
+  <p>MIT licence. Not affiliated with Chaosium or the game's publishers.</p>
+</footer>
+</body>
+</html>

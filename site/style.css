@@ -1,0 +1,21 @@
+:root { --bg: #14100c; --panel: #1d1812; --ink: #d8cfc0; --dim: #9a8f7c; --accent: #b08d57; --rule: #3a3125; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at top, #241c13 0%, var(--bg) 60%) fixed; color: var(--ink);
+       font: 18px/1.6 Georgia, "Times New Roman", serif; }
+header { text-align: center; padding: 4rem 1rem 2rem; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font-size: 3.2rem; letter-spacing: .25em; font-weight: normal; color: var(--accent); text-transform: uppercase; }
+header p { color: var(--dim); font-style: italic; margin: .5rem 0 1.5rem; }
+nav { display: flex; gap: 1.5rem; justify-content: center; align-items: center; flex-wrap: wrap; }
+a { color: var(--accent); }
+a:hover { color: #dcc08a; }
+.button { display: inline-block; padding: .55rem 1.4rem; border: 1px solid var(--accent); background: var(--panel);
+          text-decoration: none; letter-spacing: .08em; text-transform: uppercase; font-size: .9rem; }
+.button:hover { background: var(--accent); color: var(--bg); }
+main { max-width: 46rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+section { margin-top: 2.5rem; }
+h2 { font-weight: normal; letter-spacing: .12em; text-transform: uppercase; font-size: 1.1rem; color: var(--accent);
+     border-bottom: 1px solid var(--rule); padding-bottom: .4rem; }
+li { margin: .4rem 0; }
+code, kbd { background: var(--panel); border: 1px solid var(--rule); padding: .05rem .35rem; font: .9em Consolas, monospace; }
+.small { color: var(--dim); font-size: .85rem; }
+footer { text-align: center; color: var(--dim); font-size: .85rem; padding: 2rem 1rem; border-top: 1px solid var(--rule); }

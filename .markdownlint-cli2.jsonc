@@ -1,0 +1,6 @@
+{
+  // Prose and tables are written with long lines; wrapping is not enforced.
+  "config": { "MD013": false, "MD060": false },
+  // .superpowers holds local agent notes (git-ignored, never committed).
+  "ignores": ["third_party/**", "out/**", ".superpowers/**"]
+}

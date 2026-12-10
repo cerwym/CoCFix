@@ -1,0 +1,48 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please attach **`cocfix.log`** from the game's `Engine` folder. It records the game build, every patch result and what happened before the problem.
+        If the game crashed, attach the newest `crash-*.txt` from `Engine\crashes` as well.
+        In game, **Settings > Open log folder** opens the right folder.
+  - type: input
+    id: version
+    attributes:
+      label: CoCFix version
+      description: Shown in the settings window title.
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Game build
+      options: [Steam, GOG, unrecognised]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Chapter or location, and what you did just before.
+  - type: textarea
+    id: setup
+    attributes:
+      label: Screen and hardware
+      description: Resolution, graphics card, controller if used, and whether anything other than CoCFix was changed.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log files
+      description: Drag `cocfix.log` (and any crash report) here.
+    validations:
+      required: true

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Settings reference
+    url: https://github.com/cerwym/CoCFix/blob/master/docs/SETTINGS.md
+    about: Every setting in cocfix.ini

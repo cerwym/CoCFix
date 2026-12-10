@@ -1,0 +1,26 @@
+# Doxygen configuration. Run from the repository root: build\docs.ps1
+PROJECT_NAME           = "CoCFix"
+PROJECT_BRIEF          = "dinput8 proxy DLL for Call of Cthulhu: Dark Corners of the Earth"
+OUTPUT_DIRECTORY       = out/docs
+INPUT                  = src README.md docs/PATCHES.md docs/SETTINGS.md docs/BUILDING.md docs/LIBRARIES.md
+USE_MDFILE_AS_MAINPAGE = README.md
+FILE_PATTERNS          = *.cpp *.h *.md
+RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */src/generated/* */xbox_shaders.inc
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+OPTIMIZE_OUTPUT_FOR_C  = NO
+JAVADOC_AUTOBRIEF      = YES
+MARKDOWN_SUPPORT       = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+SOURCE_BROWSER         = YES
+PREDEFINED             = WIN32 _WIN32 COCFIX_HAVE_HARNESS
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_LOGFILE           = out/docs/warnings.txt
+TOC_INCLUDE_HEADINGS   = 3

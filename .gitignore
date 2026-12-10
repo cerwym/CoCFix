@@ -1,0 +1,6 @@
+out/
+*.user
+.vs/
+cocfix_tests.log
+.superpowers/
+docs/superpowers/

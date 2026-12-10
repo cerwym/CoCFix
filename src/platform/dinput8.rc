@@ -1,0 +1,32 @@
+// Version resource of dinput8.dll. COCFIX_VER_* are defined by CMakeLists.txt from COCFIX_VERSION in common.h.
+#include <winver.h>
+
+#define COCFIX_STR2(x) #x
+#define COCFIX_STR(x) COCFIX_STR2(x)
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    COCFIX_VER_MAJOR, COCFIX_VER_MINOR, COCFIX_VER_PATCH, 0
+ PRODUCTVERSION COCFIX_VER_MAJOR, COCFIX_VER_MINOR, COCFIX_VER_PATCH, 0
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      0
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_DLL
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "ProductName",      "CoCFix"
+            VALUE "FileDescription",  "CoCFix dinput8 proxy for Call of Cthulhu: Dark Corners of the Earth"
+            VALUE "OriginalFilename", "dinput8.dll"
+            VALUE "InternalName",     "dinput8"
+            VALUE "FileVersion",      COCFIX_STR(COCFIX_VER_MAJOR) "." COCFIX_STR(COCFIX_VER_MINOR) "." COCFIX_STR(COCFIX_VER_PATCH) ".0"
+            VALUE "ProductVersion",   COCFIX_STR(COCFIX_VER_MAJOR) "." COCFIX_STR(COCFIX_VER_MINOR) "." COCFIX_STR(COCFIX_VER_PATCH) ".0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04B0
+    END
+END
