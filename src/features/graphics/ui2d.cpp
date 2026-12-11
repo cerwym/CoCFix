@@ -154,6 +154,7 @@ static bool s_videoFrame = false;   ///< a full-screen video frame was drawn thi
 void Ui2D_FrameEnd()
 {
     MenuBg_FrameEnd();
+    GlyphText_FrameEnd();
     s_videoFrame = false;
     if (s_traceFrames > 0 && InterlockedDecrement(&s_traceFrames) == 0)
         Log("2d trace: end (%d draws)", s_traceDraws);

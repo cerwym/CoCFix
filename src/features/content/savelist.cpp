@@ -81,7 +81,7 @@ void* s_menu = nullptr;       ///< storage menu last rebuilt
 int s_offset = 0, s_total = 0, s_window = kLoadWindow;
 bool s_prevUp = false, s_prevDown = false;
 
-void* VisibleStorageMenu();
+void* StorageMenu();
 
 /** @brief Last write time of `<dir><name>\Progress.Data`, or 0 when the folder has no save. */
 uint64_t SaveTime(const std::string& dir, const std::string& name)
@@ -91,11 +91,11 @@ uint64_t SaveTime(const std::string& dir, const std::string& name)
     return ((uint64_t)a.ftLastWriteTime.dwHighDateTime << 32) | a.ftLastWriteTime.dwLowDateTime;
 }
 
-/** @brief FindFirstFileA: answers the save-list scan, passes every other call through. */
+/** @brief FindFirstFileA: answers the save-list scan (once every hook is in), passes every other call through. */
 HANDLE WINAPI hk_FindFirst(LPCSTR pattern, LPWIN32_FIND_DATAA fd)
 {
     const uintptr_t ret = (uintptr_t)_ReturnAddress();
-    if (!pattern || ret < game::addr::SaveScanBegin || ret >= game::addr::SaveScanEnd) return o_FindFirst(pattern, fd);
+    if (!s_hooked || !pattern || ret < game::addr::SaveScanBegin || ret >= game::addr::SaveScanEnd) return o_FindFirst(pattern, fd);
     std::string dir(pattern);
     if (dir.size() < 4 || dir.compare(dir.size() - 4, 4, "\\*.*") != 0) return o_FindFirst(pattern, fd);
     dir.resize(dir.size() - 3);   // keep the trailing backslash
@@ -117,7 +117,7 @@ HANDLE WINAPI hk_FindFirst(LPCSTR pattern, LPWIN32_FIND_DATAA fd)
     // The menu's rows and the game's list must stay the same window: the new-save and overwrite
     // actions pick their save by row position in that list. So every scan while the menu is up
     // (not only its own rebuild) reports the menu's window.
-    const bool menu = s_inRebuild || VisibleStorageMenu();
+    const bool menu = s_inRebuild || StorageMenu();
     const int window = menu && s_saveMode ? kSaveWindow : kLoadWindow;
     const savelist::Plan plan = savelist::BuildPlan(folders, menu ? s_offset : 0, window);
     if (menu) { s_offset = plan.offset; s_total = plan.total; s_window = window; }
@@ -177,19 +177,27 @@ void __fastcall hk_Rebuild(void* menu, void*)
 }
 
 /** @brief The storage menu, when it is the visible menu; otherwise null. */
-void* VisibleStorageMenu()
+/**
+ * @brief The Load/Save menu as the current menu, also while a dialog (overwrite question) is open.
+ *
+ * The menu manager keeps the open dialog in MenuCurrentA and the menu under it in MenuCurrentB.
+ */
+void* StorageMenu()
 {
-    // the menu manager keeps the visible menu in A while switching and in B once it is up
-    void* a = *reinterpret_cast<void* const*>(game::addr::MenuCurrentA);
     void* b = *reinterpret_cast<void* const*>(game::addr::MenuCurrentB);
-    void* m = a ? a : b;
     static void* s_logged = nullptr;
     if (s_menu && s_menu != s_logged) {
         s_logged = s_menu;
-        Log("savelist: storage menu %p (current A %p, B %p, vtable %p)", s_menu, a, b, *reinterpret_cast<void* const*>(s_menu));
+        Log("savelist: storage menu %p (current %p, vtable %p)", s_menu, b, *reinterpret_cast<void* const*>(s_menu));
     }
-    if (!m || m != s_menu) return nullptr;
-    return *reinterpret_cast<void* const*>(m) == (void*)game::addr::StorageMenuVtable ? m : nullptr;
+    if (!b || b != s_menu) return nullptr;
+    return *reinterpret_cast<void* const*>(b) == (void*)game::addr::StorageMenuVtable ? b : nullptr;
+}
+
+/** @brief The Load/Save menu when it is on screen with no dialog over it (paging and the overlay). */
+void* VisibleStorageMenu()
+{
+    return *reinterpret_cast<void* const*>(game::addr::MenuCurrentA) ? nullptr : StorageMenu();
 }
 
 /** @brief True when the game window has focus. */

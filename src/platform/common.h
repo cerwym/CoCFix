@@ -299,7 +299,8 @@ const char* PadLayout_Name(int v);
 void  GlyphText_Trace(int n);           ///< log the next n text builds
 LONG  GlyphText_Builds();
 void  GlyphText_OnDraw(void* font, unsigned slot, float x, float y, float xscale, unsigned colour);
-bool  GlyphText_BackShown();            ///< a menu shows "Back" with the B glyph
+bool  GlyphText_BackShown();            ///< a menu's Back row is on screen
+void  GlyphText_FrameEnd();             ///< from Present
 bool  GlyphText_Pending();              ///< glyphs queued this frame (moves them to the draw list)
 void  GlyphText_DrawQueued();           ///< inside an ImGui frame
 void  GlyphText_Stats(char* out, size_t n);
