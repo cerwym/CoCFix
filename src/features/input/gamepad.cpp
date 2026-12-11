@@ -376,6 +376,13 @@ void Pad_Poll(PadOutput& out)
     if (st.buttons || lt >= g_cfg.triggerPoint || rt >= g_cfg.triggerPoint || lx || ly || rx || ry) Input_Note(DEV_PAD);
     static const WORD bits[12] = { 0x1000, 0x2000, 0x4000, 0x8000, 0x0100, 0x0200, 0, 0, 0x0020, 0x0010, 0x0040, 0x0080 };
     for (int i = 0; i < 12; i++) if (bits[i]) Slot(out, i, (st.buttons & bits[i]) != 0);
+    // B goes back (Escape) while a menu shows "Back" with the B glyph, or answers "No" in a dialog. Only a press that starts
+    // there counts, so a B held for crouching does not back out of a menu that opens meanwhile.
+    static bool s_bPrev = false, s_bBack = false;
+    const bool bDown = (st.buttons & 0x2000) != 0;
+    s_bBack = bDown && (s_bBack || (!s_bPrev && (GlyphText_BackShown() || MenuDialog_CanBack())));
+    s_bPrev = bDown;
+    if (s_bBack) out.keys[0x01] = true;
     Slot(out, 6, lt >= g_cfg.triggerPoint);
     Slot(out, 7, rt >= g_cfg.triggerPoint);
     Slot(out, 12, (st.buttons & 0x0001) != 0);

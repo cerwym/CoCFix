@@ -148,10 +148,13 @@ static void TraceDraw(const char* what, uintptr_t ret, UINT prim, UINT count, co
     }
 }
 
+static bool s_videoFrame = false;   ///< a full-screen video frame was drawn this frame
+
 /** @brief Per-frame housekeeping, called from the Present hook. */
 void Ui2D_FrameEnd()
 {
     MenuBg_FrameEnd();
+    s_videoFrame = false;
     if (s_traceFrames > 0 && InterlockedDecrement(&s_traceFrames) == 0)
         Log("2d trace: end (%d draws)", s_traceDraws);
     else if (s_traceFrames > 0)
@@ -260,6 +263,9 @@ static UINT VertexCount(D3DPRIMITIVETYPE t, UINT n)
     }
 }
 
+/** @brief True while the current frame shows a video (intro, legal screen, cutscene movie). */
+bool Ui2D_VideoFrame() { return s_videoFrame; }
+
 /** @brief True for a video frame texture: a dynamic texture or a 4:3 non-render-target one. */
 static bool IsVideoTexture(IDirect3DBaseTexture9* t)
 {
@@ -275,6 +281,16 @@ static bool IsVideoTexture(IDirect3DBaseTexture9* t)
  * @return Non-zero when the vertices were modified (the caller restores from its copy); 0 when untouched.
  *         1e-30 marks a pillarboxed video frame.
  */
+static float ShiftRhw(float* v, UINT stride, UINT count);
+
+/** @brief Notes a video frame: a game 2D quad (two triangles) textured with a video frame texture. */
+static void NoteVideo(D3DPRIMITIVETYPE t, UINT n, uintptr_t ret)
+{
+    if (s_videoFrame || n != 2 || (t != D3DPT_TRIANGLESTRIP && t != D3DPT_TRIANGLEFAN && t != D3DPT_TRIANGLELIST)) return;
+    if ((s_fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && !s_curVs && ret < game::addr::CodeSectionEnd && IsVideoTexture(s_tex0))
+        s_videoFrame = true;
+}
+
 static float ShiftRhw(float* v, UINT stride, UINT count)
 {
     if (count == 0 || count > 8 || stride < 16) return 0.0f;
@@ -319,6 +335,7 @@ static HRESULT STDMETHODCALLTYPE hk_SetVP(Dev* d, const D3DVIEWPORT9* vp)
 static HRESULT STDMETHODCALLTYPE hk_DP(Dev* d, D3DPRIMITIVETYPE t, UINT start, UINT n)
 {
     TraceDraw("DP", (uintptr_t)_ReturnAddress(), t, n, nullptr, 0);
+    NoteVideo(t, n, (uintptr_t)_ReturnAddress());
     if ((s_fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && !s_curVs && s_vb0 && s_vbStride &&
         (uintptr_t)_ReturnAddress() < game::addr::CodeSectionEnd && Rhw2dActive()) {
         UINT count = VertexCount(t, n);
@@ -356,6 +373,7 @@ static HRESULT STDMETHODCALLTYPE hk_DIP(Dev* d, D3DPRIMITIVETYPE t, INT base, UI
 static HRESULT STDMETHODCALLTYPE hk_DPUP(Dev* d, D3DPRIMITIVETYPE t, UINT n, const void* v, UINT stride)
 {
     TraceDraw("DPUP", (uintptr_t)_ReturnAddress(), t, n, v, stride);
+    NoteVideo(t, n, (uintptr_t)_ReturnAddress());
     if ((s_fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && !s_curVs && v &&
         (uintptr_t)_ReturnAddress() < game::addr::CodeSectionEnd && Rhw2dActive()) {
         UINT count = VertexCount(t, n);

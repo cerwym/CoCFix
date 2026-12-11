@@ -283,6 +283,8 @@ void Game_InstallCodeHooks()
     Ui2D_InstallCodeHooks();
     GlyphText_InstallCodeHooks();
     PadLayout_InstallCodeHooks();
+    SaveList_InstallCodeHooks();
+    MenuDialog_InstallCodeHooks();
     lighting::LightingMenu::Install();
     Audio_InstallMenu();
     PadGame_InstallCodeHooks();

@@ -168,7 +168,8 @@ void Panel_Render(IDirect3DDevice9* dev)
     const bool log = g_cfg.showLog && !s_open;
     const bool icon = Glyphs_WantOverlay();
     const bool prompts = MenuPrompt_Want();
-    if (!s_open && !fps && !log && !icon && !prompts) return;
+    const bool pages = SaveList_WantOverlay();
+    if (!s_open && !fps && !log && !icon && !prompts && !pages) return;
 
     ImGui_ImplDX9_NewFrame();
     ImGui_ImplWin32_NewFrame();
@@ -196,6 +197,7 @@ void Panel_Render(IDirect3DDevice9* dev)
     }
     if (icon) Glyphs_DrawOverlay();
     if (prompts) MenuPrompt_Draw();
+    if (pages) SaveList_DrawOverlay();
     ImGui::EndFrame();
     ImGui::Render();
     if (SUCCEEDED(dev->BeginScene())) {

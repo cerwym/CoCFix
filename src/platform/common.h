@@ -70,6 +70,8 @@ struct Config {
     bool  extendedEndMovie = false, doubleEscapeTime = false;
     // [Fixes]
     bool  blueLightShader = true, skyboxShader = true, blueLightScript = false, rainVertexFix = false;
+    bool  saveList = true;               ///< every save in the Load/Save menus, newest first, paged
+    bool  dialogHidesMenu = true;   ///< Yes/No dialogs hide the menu behind them
     // [GameSettings]
     std::vector<std::pair<std::string, std::string>> gameSettings;  ///< overrides of the embedded DCoTESettings XML: `Tag[#n]=value`
     // [Gamepad]
@@ -193,6 +195,7 @@ void  DInput_SetBlocked(bool blocked);
 FARPROC DInput_Real(const char* name);
 /// Synthetic input (test harness, gamepad); works while the game is in the background.
 void  DInput_InjectKey(int dik, int ms);
+bool  DInput_InjectedKeyHeld(int dik);  ///< synthetic input holds this key
 void  DInput_InjectMouse(int dx, int dy);
 void  DInput_InjectButton(int button, int ms);
 
@@ -282,6 +285,13 @@ void  Glyphs_DrawOverlay();             ///< inside an ImGui frame
 void  GlyphText_InstallCodeHooks();     ///< text build and GetText hooks (after decryption)
 const int kTextControllerLayout = 0x7F01;   ///< text id: "Controller Layout"
 void  PadLayout_InstallCodeHooks();     ///< controller layout menu hooks (after decryption)
+void  MenuDialog_InstallCodeHooks();    ///< Yes/No dialogs hide the menu behind them
+void  MenuDialog_Tick();
+bool  MenuDialog_CanBack();             ///< a dialog is open whose Escape answers "No"
+void  SaveList_InstallCodeHooks();      ///< Load/Save list hooks (after decryption)
+void  SaveList_Tick();                  ///< per frame: page keys on the Load/Save menus
+bool  SaveList_WantOverlay();           ///< the page indicator is showing (needs an ImGui frame)
+void  SaveList_DrawOverlay();           ///< inside an ImGui frame
 void  PadLayout_Tick();
 extern volatile DWORD g_layoutScreenSeen;
 void  PadLayout_Set(int v);
@@ -289,6 +299,7 @@ const char* PadLayout_Name(int v);
 void  GlyphText_Trace(int n);           ///< log the next n text builds
 LONG  GlyphText_Builds();
 void  GlyphText_OnDraw(void* font, unsigned slot, float x, float y, float xscale, unsigned colour);
+bool  GlyphText_BackShown();            ///< a menu shows "Back" with the B glyph
 bool  GlyphText_Pending();              ///< glyphs queued this frame (moves them to the draw list)
 void  GlyphText_DrawQueued();           ///< inside an ImGui frame
 void  GlyphText_Stats(char* out, size_t n);
@@ -299,6 +310,7 @@ int   Glyph_ForAction(const char* action);  ///< "USE" / "#ESCAPE" -> GlyphId of
 
 void  Ui2D_Install(IDirect3DDevice9* dev);   ///< 2D-layer shader hooks
 void  Ui2D_FrameEnd();                  ///< from Present
+bool  Ui2D_VideoFrame();                ///< this frame drew a full-screen video
 void  Ui2D_Trace(int frames);           ///< log the next frames' draw calls
 void  Ui2D_InstallCodeHooks();          ///< GUI renderer detours (after decryption)
 /** @brief 2D layer counters. */

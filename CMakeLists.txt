@@ -24,6 +24,7 @@ set(LIGHTING_CORE
   src/features/graphics/gamma_ramp.cpp
   src/features/graphics/frame_stats.cpp
   src/game/dcotepatch.cpp
+  src/features/content/savelist_core.cpp
 )
 
 # Version resource: COCFIX_VERSION "X.Y.Z" in common.h is the single source of the version.
@@ -47,6 +48,7 @@ add_library(dinput8 SHARED
   src/hooks/dinput_hooks.cpp
   src/features/graphics/limiter.cpp
   src/features/ui/panel.cpp
+  src/features/ui/menudialog.cpp
   src/features/ui/widgets.cpp
   src/features/ui/settings_window.cpp
   src/features/ui/developer_window.cpp
@@ -55,6 +57,7 @@ add_library(dinput8 SHARED
   src/features/diagnostics/restrack.cpp
   src/hooks/filehooks.cpp
   src/features/content/unlocks.cpp
+  src/features/content/savelist.cpp
   src/features/input/gamepad.cpp
   src/features/graphics/ui2d.cpp
   src/features/graphics/graphics.cpp
@@ -119,6 +122,7 @@ add_executable(cocfix_tests
   tests/test_dcotepatch.cpp
   tests/test_gamma.cpp
   tests/test_config.cpp
+  tests/test_savelist.cpp
   src/platform/config.cpp
   src/platform/log.cpp
   ${LIGHTING_CORE}

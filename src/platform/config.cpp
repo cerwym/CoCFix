@@ -101,6 +101,8 @@ static const Opt kOpts[] = {
     { "Fixes", "SkyboxShader", T_BOOL, O(skyboxShader), "Guzz's skydome shader fix.", Apply::IniOnly },
     { "Fixes", "BlueLightScript", T_BOOL, O(blueLightScript), "Old workaround: treat the sorcerers as killed after the 3rd wave (not needed with the shader fix).", Apply::IniOnly },
 
+    { "Fixes", "DialogHidesMenu", T_BOOL, O(dialogHidesMenu), "Yes/No questions (quit, overwrite) hide the menu behind them.", Apply::IniOnly },
+    { "Fixes", "SaveList", T_BOOL, O(saveList), "Load/Save menus list every save, newest first (PgUp/PgDn or LB/RB).", Apply::IniOnly },
     { "Fixes", "RainVertexFix", T_BOOL, O(rainVertexFix), "Apply the GOG exe's rain/particle vertex fix (AMD GPUs; 0 -> 1.0 at four sites).", Apply::IniOnly },
 
     { "Graphics", "Anisotropy", T_INT, O(anisotropy), "Anisotropic texture filtering level: 0 = game's filtering, 2, 4, 8 or 16." },

@@ -38,7 +38,7 @@ void MenuPrompt_InitTexture(IDirect3DDevice9* dev)
 /** @brief True when the bar should be drawn this frame. */
 bool MenuPrompt_Want()
 {
-    return s_tex && g_cfg.menuPrompts && MenuBg_Shown() && Input_Active() == DEV_PAD;
+    return s_tex && g_cfg.menuPrompts && MenuBg_Shown() && !Ui2D_VideoFrame() && Input_Active() == DEV_PAD;
 }
 
 /** @brief Draws icon @p i, a square of @p size at @p p. */
