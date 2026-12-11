@@ -11,7 +11,7 @@
 #include <vector>
 #include <utility>
 
-#define COCFIX_VERSION "1.0.0"
+#define COCFIX_VERSION "1.1.0"
 /// Config file version. Bump when a default changes in a way old ini files must not keep.
 #define COCFIX_CONFIG_VERSION 9
 

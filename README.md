@@ -4,7 +4,7 @@ A drop-in fix for **Call of Cthulhu: Dark Corners of the Earth** (Steam and GOG)
 `dinput8.dll` proxy that patches the game in memory. No game file is modified, so it works on
 a stock install.
 
-Version **1.0.0**.
+Version **1.1.0**.
 
 ## What you get
 
