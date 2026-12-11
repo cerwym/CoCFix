@@ -25,6 +25,7 @@
 #include "features/lighting/lighting_manager.h"
 #include "features/lighting/lighting_panel.h"
 #include "features/graphics/brightness.h"
+#include "game/addresses.h"
 #if __has_include(<harness/cmdqueue.h>)
 #define COCFIX_HAVE_HARNESS 1
 #include <harness/cmdqueue.h>
@@ -163,6 +164,11 @@ static void Execute(IDirect3DDevice9* dev, const std::string& line)
     else if (c == "textrange") {   // log the game's text for ids a..b
         int lo = (int)strtol(a, nullptr, 0), hi = (int)strtol(b, nullptr, 0);
         for (int i = lo; i <= hi && i - lo < 400; ++i) { const char* t = GlyphText_Get(i); if (t && *t) Log("text 0x%X: %.90s", i, t); }
+    }
+    else if (c == "savemenu") {   // opens the in-game Save screen as a save point does (test of the save list)
+        static const uint8_t kOpen[] = { 0x6A, 0x00, 0x6A, 0x02, 0x68, 0xF8, 0xBF, 0x62, 0x00 };
+        if (!CheckBytes(game::addr::SaveMenuOpen, kOpen, sizeof kOpen)) { Log("cmd: savemenu: code differs"); return; }
+        reinterpret_cast<void(__cdecl*)()>(game::addr::SaveMenuOpen)();
     }
     else if (c == "dialog")    Ui2D_OpenDialog((int)strtol(a, nullptr, 0), n >= 3 ? atoi(b) : 0);
     else if (c == "forcelost") { D3D9_ForceLost(); Log("cmd: forcing a device-lost cycle"); }

@@ -120,6 +120,16 @@ void DInput_InjectKey(int dik, int ms)
     LeaveCriticalSection(&s_cs);
 }
 
+/** @brief True while synthetic input holds a key (dev commands, the test harness). */
+bool DInput_InjectedKeyHeld(int dik)
+{
+    if (dik <= 0 || dik > 255 || !s_csInit) return false;
+    EnterCriticalSection(&s_cs);
+    const bool held = s_keyHeld[dik] && Held(s_keyUntil[dik]);
+    LeaveCriticalSection(&s_cs);
+    return held;
+}
+
 /** @brief Adds relative mouse motion. */
 void DInput_InjectMouse(int dx, int dy)
 {

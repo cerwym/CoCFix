@@ -67,8 +67,24 @@ namespace game::addr {
     X(MenuItemActivate,       0x41C66E, Site,  "Row rereads its binding on activation") \
     X(MenuItemAddChoice,      0x41C9D0, Code,  "Adds a choice to an enum row") \
     X(MenuRowPitch,           0x6B67F0, Data,  "Row pitch (float)") \
-    X(MenuCurrentA,           0x6C858C, Data,  "Pointer to the visible menu") \
-    X(MenuCurrentB,           0x6C8590, Data,  "Pointer to the menu manager's current menu") \
+    X(MenuManager,            0x6C8560, Data,  "Menu manager singleton (CoCStateMenuManager)") \
+    X(MenuCurrentA,           0x6C858C, Data,  "Menu manager +0x2C: the open dialog, null when none") \
+    X(MenuCurrentB,           0x6C8590, Data,  "Menu manager +0x30: the current menu (under any dialog)") \
+    X(MenuShowItems,          0x417320, Code,  "Menu show: create the title, show the rows (end of vtable slot 9)") \
+    X(MenuHideItems,          0x416B70, Code,  "Menu vtable slot 10: hide the rows, release the title") \
+    /* Save list */ \
+    X(SaveScanBegin,          0x4BAC20, Range, "Save-list scan: FindFirstFileA over the save folder, keeps 6 entries") \
+    X(SaveScanEnd,            0x4BAEAE, Range, "End of the save-list scan") \
+    X(SaveArbiter,            0x79CDF8, Data,  "CoCLoadSaveArbiter singleton; byte +8 asks for a rescan") \
+    X(StorageMenuRebuild,     0x41AEA0, Code,  "Load/Save menu rebuild (sub esp,0x140): one row pair per listed save") \
+    X(StorageMenuRefresh,     0x41B4E0, Code,  "Load/Save menu refresh: mounts storage, rebuilds, selects the first row") \
+    X(SaveMenuOpen,           0x4B49E0, Code,  "Opens the in-game Save screen (INGAMESAVEGAME); dev command savemenu") \
+    X(StorageMenuOpen,        0x41B5D0, Code,  "Load/Save menu open (vtable slot 11): refresh, finish with the storage layout, show") \
+    X(StorageMenuShowTail,    0x41B620, Site,  "Load/Save menu open from its refresh call to its show call; repeated when paging") \
+    X(StorageLayoutSpacing,   0x62CA10, Data,  "Float 0.75: menu +0x264 while the storage menu is finished") \
+    X(StorageLayoutTop,       0x62C70C, Data,  "Float 0.435: menu +0x24C while the storage menu is finished") \
+    X(StorageLayoutBottom,    0x62C708, Data,  "Float 0.565: menu +0x254 while the storage menu is finished") \
+    X(StorageMenuVtable,      0x62C8B4, Data,  "Vtable of the Load/Save (storage) menu") \
     X(VideoOptionsBuilder,    0x411F80, Code,  "Video Options menu builder") \
     X(VideoOptionsFinishSite, 0x412101, Site,  "mov ecx,esi / call finish / push esi / push name") \
     X(VideoOptionsFinishDisp, 0x412104, Site,  "Displacement of the call to the finisher") \

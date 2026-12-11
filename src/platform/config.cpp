@@ -101,6 +101,8 @@ static const Opt kOpts[] = {
     { "Fixes", "SkyboxShader", T_BOOL, O(skyboxShader), "Guzz's skydome shader fix.", Apply::IniOnly },
     { "Fixes", "BlueLightScript", T_BOOL, O(blueLightScript), "Old workaround: treat the sorcerers as killed after the 3rd wave (not needed with the shader fix).", Apply::IniOnly },
 
+    { "Fixes", "DialogHidesMenu", T_BOOL, O(dialogHidesMenu), "Yes/No questions (quit, overwrite) hide the menu behind them.", Apply::IniOnly },
+    { "Fixes", "SaveList", T_BOOL, O(saveList), "Load/Save menus list every save, newest first (PgUp/PgDn or LB/RB).", Apply::IniOnly },
     { "Fixes", "RainVertexFix", T_BOOL, O(rainVertexFix), "Apply the GOG exe's rain/particle vertex fix (AMD GPUs; 0 -> 1.0 at four sites).", Apply::IniOnly },
 
     { "Graphics", "Anisotropy", T_INT, O(anisotropy), "Anisotropic texture filtering level: 0 = game's filtering, 2, 4, 8 or 16." },
@@ -207,15 +209,14 @@ void ConfigSave()
             for (int i = 0; i < Config::kPadSlots; i++)
                 fprintf(f, "%s=%s\n", kPadKeys[i], g_cfg.padMap[i].c_str());
         }
-        if (!strcmp(o.sec, "Fixes") && !strcmp(o.key, "BlueLightScript")) {
-            fprintf(f, "\n[GameSettings]\n"
-                       "; Override any value of the game's embedded DCoTESettings XML, applied at game start.\n"
-                       "; Tag=value changes the first <Tag>; Tag#2=value the second one, and so on.\n"
-                       "; The new value must fit in the original text (numbers are reformatted to fit).\n"
-                       "; Examples:  MoveSpeedWalk=420   FieldOfVision=60   MaximumBandages=20\n");
-            for (auto& kv : g_cfg.gameSettings) fprintf(f, "%s=%s\n", kv.first.c_str(), kv.second.c_str());
-        }
     }
+    // Last: a section written between rows would take the following rows of the previous section.
+    fprintf(f, "\n[GameSettings]\n"
+               "; Override any value of the game's embedded DCoTESettings XML, applied at game start.\n"
+               "; Tag=value changes the first <Tag>; Tag#2=value the second one, and so on.\n"
+               "; The new value must fit in the original text (numbers are reformatted to fit).\n"
+               "; Examples:  MoveSpeedWalk=420   FieldOfVision=60   MaximumBandages=20\n");
+    for (auto& kv : g_cfg.gameSettings) fprintf(f, "%s=%s\n", kv.first.c_str(), kv.second.c_str());
     fclose(f);
     Log("config: saved cocfix.ini");
 }
@@ -251,7 +252,17 @@ void ConfigLoad()
         if (c2 != std::string::npos) v.resize(c2);
         while (!v.empty() && (v.back() == ' ' || v.back() == '\t')) v.pop_back();
         while (!k.empty() && (k.back() == ' ' || k.back() == '\t')) k.pop_back();
-        if (!k.empty()) c.gameSettings.push_back({ k, v });
+        if (k.empty()) continue;
+        // Older builds wrote [GameSettings] in the middle of [Fixes], so the Fixes rows after it
+        // landed here. Such a key is a CoCFix option, not a game setting: use it for its option
+        // when [Fixes] does not have it, and drop it from the overrides.
+        const Opt* stray = nullptr;
+        for (const Opt& o : kOpts) if (!strcmp(o.sec, "Fixes") && !_stricmp(o.key, k.c_str())) stray = &o;
+        if (stray) {
+            if (GetStr("Fixes", stray->key, "\x01", path) == "\x01") Parse(*stray, c, v);
+            continue;
+        }
+        c.gameSettings.push_back({ k, v });
     }
 
     bool migrate = ver < COCFIX_CONFIG_VERSION;

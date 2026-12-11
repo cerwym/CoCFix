@@ -184,6 +184,8 @@ static HRESULT STDMETHODCALLTYPE hk_Present(IDirect3DDevice9* dev, const RECT* s
         Gamma_Apply(dev);      // before the panel and screenshots, so they match what the player sees
         Panel_Render(dev);
         PadLayout_Tick();
+        SaveList_Tick();
+        MenuDialog_Tick();
         lighting::LightingMenu::Tick();
         Audio_Tick();
         lighting::LightingManager::Get().Tick();

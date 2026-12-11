@@ -78,6 +78,8 @@ All are off unless marked. They do not apply to a game patched by DCoTEPatch.
 - `BlueLightShader` (on), `SkyboxShader` (on): Guzz's shader fixes for the sorcerer "blue light" fight and the skydome. A GOG install already carries them, so they report "already patched".
 - `BlueLightScript` (off): an older workaround for the same sorcerer bug (treat the sorcerers as killed). Leave off if the shader fix works.
 - `RainVertexFix` (off): sets a vertex field the rain and particle quads leave at 0 to 1.0, as the GOG release does. Intended for AMD graphics cards where rain looks wrong; not yet tested on one.
+- `DialogHidesMenu` (on): Yes/No questions such as "Are you sure you want to exit the game?" hide the menu behind them, so only the question and its answers show. B answers "No" on a controller.
+- `SaveList` (on): the Load and Save menus list every save, newest first, a window at a time. PgUp/PgDn (LB/RB on a controller) show more. Folders without a save file are left out, and the Save screen always offers a new save.
 
 ## Game settings (`[GameSettings]`)
 

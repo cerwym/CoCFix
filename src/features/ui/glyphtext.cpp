@@ -148,6 +148,13 @@ static const char* RewriteFor(const char* s)
 
 // ---- per-slot glyph placements ------------------------------------------------------------
 static std::unordered_map<uint64_t, std::vector<Placed>> s_slots;
+static std::vector<uint64_t> s_backSlots;         ///< slots holding the "{B}Back" menu item
+static bool s_backThis = false, s_backPrev = false;   ///< such a slot drawn this frame / the last finished frame
+
+/** @brief True while a menu's "Back" row is on screen (drawn in the last finished frame or this one). */
+bool GlyphText_BackShown() { return s_backThis || s_backPrev; }
+/** @brief Ends a frame (from Present): a Back row not drawn in the finished frame is no longer shown. */
+void GlyphText_FrameEnd() { s_backPrev = s_backThis; s_backThis = false; }
 /** @brief Map key for a text object and slot. */
 static inline uint64_t Key(void* self, unsigned slot) { return ((uint64_t)(uintptr_t)self << 16) | slot; }
 
@@ -171,6 +178,7 @@ static BuildText_t o_BuildText = nullptr;
 static unsigned __fastcall hk_BuildText(void* self, void*, const char* s, int a2, int a3, int a4, int a5, int a6, int a7)
 {
     InterlockedIncrement(&s_builds);
+    const char* const s0 = s;
     const char* rw = (s && Input_Active() == DEV_PAD) ? RewriteFor(s) : nullptr;
     std::string kb;
     if (s && strchr(s, '{')) {
@@ -201,6 +209,10 @@ static unsigned __fastcall hk_BuildText(void* self, void*, const char* s, int a2
     }
 
     uint64_t key = Key(self, slot);
+    const bool back = s0 && !strcmp(s0, "Back");   // the menu's Back row, whichever device is active
+    auto bi = std::find(s_backSlots.begin(), s_backSlots.end(), key);
+    if (back && bi == s_backSlots.end() && s_backSlots.size() < 64) s_backSlots.push_back(key);
+    else if (!back && bi != s_backSlots.end()) s_backSlots.erase(bi);
     if (marks.empty()) { if (!s_slots.empty()) s_slots.erase(key); return slot; }
 
     std::vector<Placed>& out = s_slots[key];
@@ -235,6 +247,8 @@ static unsigned __fastcall hk_BuildText(void* self, void*, const char* s, int a2
  */
 void GlyphText_OnDraw(void* self, unsigned slot, float x, float y, float xscale, unsigned colour)
 {
+    if (!s_backSlots.empty() && std::find(s_backSlots.begin(), s_backSlots.end(), Key(self, slot)) != s_backSlots.end())
+        s_backThis = true;
     if (s_slots.empty()) return;
     auto it = s_slots.find(Key(self, slot));
     if (it == s_slots.end() || it->second.empty()) return;
