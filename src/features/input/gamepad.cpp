@@ -114,12 +114,21 @@ static bool ReadPad(XState& st)
     if (s_index >= 0) { Log("gamepad: controller %d disconnected", s_index); s_index = -1; }
     if ((int)(now - s_nextScan) < 0) return false;
     s_nextScan = now + 500;
-    for (int i = 0; i < 4; i++)
-        if (s_xget(i, &st) == ERROR_SUCCESS) {
+    // Log the result of each slot whenever it changes, so a pad that Windows sees but XInput does not is diagnosable.
+    static DWORD s_lastErr[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF };
+    for (int i = 0; i < 4; i++) {
+        DWORD r = s_xget(i, &st);
+        if (r == ERROR_SUCCESS) {
             s_index = i;
             Log("gamepad: controller %d connected", i);
             return true;
         }
+        if (r != s_lastErr[i]) {
+            s_lastErr[i] = r;
+            Log("gamepad: %s slot %d: XInputGetState returned %lu%s", s_api, i, r,
+                r == ERROR_DEVICE_NOT_CONNECTED ? " (device not connected)" : "");
+        }
+    }
     return false;
 }
 
