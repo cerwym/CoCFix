@@ -13,6 +13,8 @@ jobs:
         with: { arch: x86 }
       - name: Build, test, package
         shell: pwsh
+        env:
+          COCFIX_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: ./build/ci.ps1
       - uses: actions/upload-artifact@v4
         with:

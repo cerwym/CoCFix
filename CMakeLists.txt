@@ -100,6 +100,18 @@ target_compile_definitions(dinput8 PRIVATE
   WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS
   DIRECTINPUT_VERSION=0x0800
   IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+# Source commit, logged at startup so a tester's log says which build made it. CI sets COCFIX_COMMIT (a pull
+# request checks out a temporary merge commit); otherwise ask git on every configure.
+set(COCFIX_COMMIT "$ENV{COCFIX_COMMIT}")
+if(NOT COCFIX_COMMIT)
+  execute_process(COMMAND git describe --always --dirty --exclude * WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE COCFIX_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+endif()
+if(NOT COCFIX_COMMIT)
+  set(COCFIX_COMMIT unknown)
+endif()
+string(SUBSTRING "${COCFIX_COMMIT}" 0 16 COCFIX_COMMIT)
+target_compile_definitions(dinput8 PRIVATE COCFIX_COMMIT="${COCFIX_COMMIT}")
 target_compile_options(dinput8 PRIVATE /W3 /utf-8 /arch:SSE2)
 target_link_libraries(dinput8 PRIVATE winmm user32 advapi32 dxguid shell32)
 set_target_properties(dinput8 PROPERTIES OUTPUT_NAME "dinput8" PREFIX "")

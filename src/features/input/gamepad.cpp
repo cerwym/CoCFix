@@ -93,7 +93,9 @@ static void LoadXInput()
                 static char name[32];
                 WideCharToMultiByte(CP_ACP, 0, d, -1, name, sizeof name, nullptr, nullptr);
                 s_api = name;
-                Log("gamepad: using %s", name);
+                char path[MAX_PATH] = "";
+                GetModuleFileNameA(m, path, MAX_PATH);
+                Log("gamepad: using %s (%s)", name, path);
                 return;
             }
         }
