@@ -123,6 +123,7 @@ add_executable(cocfix_tests
   tests/test_gamma.cpp
   tests/test_config.cpp
   tests/test_savelist.cpp
+  tests/test_padscan.cpp
   src/platform/config.cpp
   src/platform/log.cpp
   ${LIGHTING_CORE}

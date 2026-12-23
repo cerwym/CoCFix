@@ -8,6 +8,7 @@
  * Any controller exposed as XInput works, including Steam Input devices.
  */
 #include "platform/common.h"
+#include "features/input/padscan.h"
 #include "game/addresses.h"
 #include <cmath>
 #include <cstring>
@@ -70,7 +71,7 @@ static XSetState_t s_xset = nullptr;
 static const char* s_api = "none";
 static bool s_loaded = false;
 static int  s_index = -1;
-static DWORD s_nextScan = 0;
+static PadScan s_scan;
 
 static SRWLOCK s_lock = SRWLOCK_INIT;
 static PadInfo s_info = {};
@@ -112,8 +113,7 @@ static bool ReadPad(XState& st)
     // Scanning disconnected slots is slow on some systems; do it at most twice a second.
     DWORD now = GetTickCount();
     if (s_index >= 0) { Log("gamepad: controller %d disconnected", s_index); s_index = -1; }
-    if ((int)(now - s_nextScan) < 0) return false;
-    s_nextScan = now + 500;
+    if (!s_scan.Due(now)) return false;
     // Log the result of each slot whenever it changes, so a pad that Windows sees but XInput does not is diagnosable.
     static DWORD s_lastErr[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF };
     for (int i = 0; i < 4; i++) {
