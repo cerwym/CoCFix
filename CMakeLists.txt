@@ -100,18 +100,47 @@ target_compile_definitions(dinput8 PRIVATE
   WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS
   DIRECTINPUT_VERSION=0x0800
   IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
-# Source commit, logged at startup so a tester's log says which build made it. CI sets COCFIX_COMMIT (a pull
-# request checks out a temporary merge commit); otherwise ask git on every configure.
-set(COCFIX_COMMIT "$ENV{COCFIX_COMMIT}")
-if(NOT COCFIX_COMMIT)
-  execute_process(COMMAND git describe --always --dirty --exclude * WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    OUTPUT_VARIABLE COCFIX_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+# Display version (log, settings window, crash report). A release build (the tag in CI, or a clean checkout of the
+# tag) shows COCFIX_VERSION. Any other build shows the NEXT release plus a marker, e.g. 1.2.0-pr5.1a2b3c4 or
+# 1.2.0-dev.1a2b3c4, so a tester's log cannot be mistaken for a release. CI sets COCFIX_COMMIT and COCFIX_PR (a
+# pull request checks out a temporary merge commit); otherwise git is asked on every configure.
+function(cocfix_git out)
+  execute_process(COMMAND git ${ARGN} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE result OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  set(${out} "${result}" PARENT_SCOPE)
+endfunction()
+string(REGEX MATCH "#define COCFIX_VERSION \"([0-9]+)[.]([0-9]+)[.]([0-9]+)\"" unused "${COCFIX_COMMON_H}")
+set(COCFIX_BASE "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}")
+math(EXPR COCFIX_NEXT_PATCH "${CMAKE_MATCH_3} + 1")
+set(COCFIX_NEXT "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${COCFIX_NEXT_PATCH}")   # fallback without git-cliff
+if("$ENV{COCFIX_COMMIT}" STREQUAL "")
+  cocfix_git(COCFIX_COMMIT describe --always --dirty --abbrev=7 --exclude *)
+else()
+  string(SUBSTRING "$ENV{COCFIX_COMMIT}" 0 7 COCFIX_COMMIT)
 endif()
-if(NOT COCFIX_COMMIT)
+if("${COCFIX_COMMIT}" STREQUAL "")
   set(COCFIX_COMMIT unknown)
 endif()
-string(SUBSTRING "${COCFIX_COMMIT}" 0 16 COCFIX_COMMIT)
-target_compile_definitions(dinput8 PRIVATE COCFIX_COMMIT="${COCFIX_COMMIT}")
+cocfix_git(COCFIX_TAGGED tag --points-at HEAD --list v${COCFIX_BASE})
+cocfix_git(COCFIX_CHANGES status --porcelain --untracked-files=no)
+if("$ENV{GITHUB_REF_TYPE}" STREQUAL "tag" OR (NOT "${COCFIX_TAGGED}" STREQUAL "" AND "${COCFIX_CHANGES}" STREQUAL ""))
+  set(COCFIX_BUILD_VERSION "${COCFIX_BASE}")
+else()
+  cocfix_git(COCFIX_BUMPED cliff --bumped-version)   # the number build\release.ps1 would pick
+  string(REGEX REPLACE "^v" "" COCFIX_BUMPED "${COCFIX_BUMPED}")
+  if(COCFIX_BUMPED MATCHES "^[0-9]+[.][0-9]+[.][0-9]+$" AND COCFIX_BUMPED VERSION_GREATER COCFIX_BASE)
+    set(COCFIX_NEXT "${COCFIX_BUMPED}")
+  endif()
+  if("$ENV{COCFIX_PR}" STREQUAL "")
+    set(COCFIX_MARKER dev)
+  else()
+    set(COCFIX_MARKER "pr$ENV{COCFIX_PR}")
+  endif()
+  set(COCFIX_BUILD_VERSION "${COCFIX_NEXT}-${COCFIX_MARKER}.${COCFIX_COMMIT}")
+endif()
+message(STATUS "CoCFix ${COCFIX_BUILD_VERSION}")
+file(WRITE ${CMAKE_BINARY_DIR}/version.txt "${COCFIX_BUILD_VERSION}")
+target_compile_definitions(dinput8 PRIVATE COCFIX_BUILD_VERSION="${COCFIX_BUILD_VERSION}")
 target_compile_options(dinput8 PRIVATE /W3 /utf-8 /arch:SSE2)
 target_link_libraries(dinput8 PRIVATE winmm user32 advapi32 dxguid shell32)
 set_target_properties(dinput8 PROPERTIES OUTPUT_NAME "dinput8" PREFIX "")

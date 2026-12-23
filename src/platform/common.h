@@ -12,6 +12,11 @@
 #include <utility>
 
 #define COCFIX_VERSION "1.1.0"
+/// The version shown to people. CMakeLists.txt sets it to <next>-pr<N>.<commit> or -dev.<commit> for builds that
+/// are not releases.
+#ifndef COCFIX_BUILD_VERSION
+#define COCFIX_BUILD_VERSION COCFIX_VERSION
+#endif
 /// Config file version. Bump when a default changes in a way old ini files must not keep.
 #define COCFIX_CONFIG_VERSION 9
 

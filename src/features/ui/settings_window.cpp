@@ -139,7 +139,7 @@ void ReportBug()
 {
     char url[256];
     std::snprintf(url, sizeof url, "https://github.com/cerwym/CoCFix/issues/new?template=bug_report.yml&version=%s&build=%s",
-                  COCFIX_VERSION, Game_BuildName());
+                  COCFIX_BUILD_VERSION, Game_BuildName());
     ShellExecuteA(nullptr, "open", url, nullptr, nullptr, SW_SHOWNORMAL);
 }
 
@@ -158,7 +158,7 @@ void DrawSettings(bool& open, bool& developer)
     ImGui::SetNextWindowSize(ImVec2(em * 34, em * 42), ImGuiCond_FirstUseEver);
 
     char title[96];
-    std::snprintf(title, sizeof title, "CoCFix %s - %s build###settings", COCFIX_VERSION, Game_BuildName());
+    std::snprintf(title, sizeof title, "CoCFix %s - %s build###settings", COCFIX_BUILD_VERSION, Game_BuildName());
     if (ImGui::Begin(title, &open, ImGuiWindowFlags_NoCollapse)) {
         if (ImGui::BeginTabBar("tabs")) {
             if (ImGui::BeginTabItem("Display")) { Display(); ImGui::EndTabItem(); }
