@@ -12,7 +12,7 @@
  *     mouse <dx> <dy>      relative mouse motion over the next frame
  *     click <0-3> [ms]     hold a mouse button
  *     dump <hex addr> <n>  hex dump of game memory
- *     pad <hex buttons> [lx ly rx ry lt rt] | pad off   virtual XInput controller
+ *     pad <hex buttons> [lx ly rx ry lt rt] | pad off   virtual controller
  *     projstat             camera projection call counts and callers
  *     forcelost            report the device lost once; the game runs its own reset routine
  *     gammalost            release the brightness pass objects, as a device Reset does

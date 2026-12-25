@@ -111,7 +111,7 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* ep)
     FILE* f = _wfopen(txt.c_str(), L"w");
     if (f) {
         CONTEXT* c = ep->ContextRecord;
-        fprintf(f, "Call of Cthulhu: Dark Corners of the Earth crashed (CoCFix %s)\n", COCFIX_VERSION);
+        fprintf(f, "Call of Cthulhu: Dark Corners of the Earth crashed (CoCFix %s)\n", COCFIX_BUILD_VERSION);
         fprintf(f, "Time      %04d-%02d-%02d %02d:%02d:%02d, uptime %.1f s\n", t.wYear, t.wMonth, t.wDay,
                 t.wHour, t.wMinute, t.wSecond, Uptime());
         fprintf(f, "Exception %s (0x%08lX) at %s (0x%08X)\n", CodeName(code), code, where, (unsigned)eip);

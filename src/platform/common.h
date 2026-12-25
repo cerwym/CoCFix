@@ -12,6 +12,11 @@
 #include <utility>
 
 #define COCFIX_VERSION "1.1.0"
+/// The version shown to people. CMakeLists.txt sets it to <next>-pr<N>.<commit> or -dev.<commit> for builds that
+/// are not releases.
+#ifndef COCFIX_BUILD_VERSION
+#define COCFIX_BUILD_VERSION COCFIX_VERSION
+#endif
 /// Config file version. Bump when a default changes in a way old ini files must not keep.
 #define COCFIX_CONFIG_VERSION 9
 
@@ -75,7 +80,7 @@ struct Config {
     // [GameSettings]
     std::vector<std::pair<std::string, std::string>> gameSettings;  ///< overrides of the embedded DCoTESettings XML: `Tag[#n]=value`
     // [Gamepad]
-    bool  padEnabled   = true;           ///< XInput controller support
+    bool  padEnabled   = true;           ///< controller support
     float padDeadzone  = 0.24f;          ///< stick dead zone (0..0.9)
     float lookSpeed    = 1.0f;           ///< right-stick look speed multiplier
     float lookCurve    = 1.8f;           ///< response exponent (1 = linear)
