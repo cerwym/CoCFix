@@ -80,7 +80,7 @@ struct Config {
     // [GameSettings]
     std::vector<std::pair<std::string, std::string>> gameSettings;  ///< overrides of the embedded DCoTESettings XML: `Tag[#n]=value`
     // [Gamepad]
-    bool  padEnabled   = true;           ///< XInput controller support
+    bool  padEnabled   = true;           ///< controller support
     float padDeadzone  = 0.24f;          ///< stick dead zone (0..0.9)
     float lookSpeed    = 1.0f;           ///< right-stick look speed multiplier
     float lookCurve    = 1.8f;           ///< response exponent (1 = linear)

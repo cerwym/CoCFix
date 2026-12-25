@@ -97,7 +97,7 @@ void Controller()
 
     ImGui::Checkbox("Use a controller", &g_cfg.padEnabled);
     ImGui::SameLine();
-    if (pad.connected) ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.4f, 1), "connected");
+    if (pad.connected) ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.4f, 1), "connected: %s", pad.api);
     else ImGui::TextDisabled("not found");
 
     Heading("Movement and aiming");

@@ -59,6 +59,7 @@ add_library(dinput8 SHARED
   src/features/content/unlocks.cpp
   src/features/content/savelist.cpp
   src/features/input/gamepad.cpp
+  src/features/input/padsdl.cpp
   src/features/graphics/ui2d.cpp
   src/features/graphics/graphics.cpp
   src/features/graphics/gamma.cpp
@@ -145,6 +146,21 @@ target_compile_options(dinput8 PRIVATE /W3 /utf-8 /arch:SSE2)
 target_link_libraries(dinput8 PRIVATE winmm user32 advapi32 dxguid shell32)
 set_target_properties(dinput8 PROPERTIES OUTPUT_NAME "dinput8" PREFIX "")
 
+# SDL3 reads the controllers. COCFIX_SDL3 may name an already unpacked SDL3 development package.
+set(COCFIX_SDL3 "$ENV{COCFIX_SDL3}" CACHE PATH "unpacked SDL3 VC development package")
+if(NOT COCFIX_SDL3)
+  include(FetchContent)
+  FetchContent_Declare(sdl3 DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-devel-3.4.22-VC.zip
+    URL_HASH SHA256=8e2abf2c6a0d91593b1cc9af6da5368f916da7fc8defae1bb1921247ba30954b)
+  FetchContent_MakeAvailable(sdl3)
+  set(COCFIX_SDL3 "${sdl3_SOURCE_DIR}" CACHE PATH "unpacked SDL3 VC development package" FORCE)
+endif()
+target_include_directories(dinput8 PRIVATE ${COCFIX_SDL3}/include)
+target_link_libraries(dinput8 PRIVATE ${COCFIX_SDL3}/lib/x86/SDL3.lib delayimp)
+target_link_options(dinput8 PRIVATE /DELAYLOAD:SDL3.dll)
+file(COPY ${COCFIX_SDL3}/lib/x86/SDL3.dll DESTINATION ${CMAKE_BINARY_DIR})
+
 # Unit tests (32-bit console exe; loads <game>\Engine\d3dx9_28.dll and reads Resources\PC\SHADERS).
 add_executable(cocfix_tests
   tests/test_main.cpp
@@ -164,12 +180,12 @@ add_executable(cocfix_tests
   tests/test_gamma.cpp
   tests/test_config.cpp
   tests/test_savelist.cpp
-  tests/test_padscan.cpp
+  tests/test_padmap.cpp
   src/platform/config.cpp
   src/platform/log.cpp
   ${LIGHTING_CORE}
 )
-target_include_directories(cocfix_tests PRIVATE src tests)
+target_include_directories(cocfix_tests PRIVATE src tests ${COCFIX_SDL3}/include)
 target_compile_definitions(cocfix_tests PRIVATE
   WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS DIRECTINPUT_VERSION=0x0800)
 target_compile_options(cocfix_tests PRIVATE /W3 /utf-8)
