@@ -24,6 +24,5 @@ if ($Test) {
 }
 if (-not $NoDeploy) {
     Copy-Item (Join-Path $out 'dinput8.dll') (Join-Path $GameDir 'Engine\dinput8.dll') -Force
-    Copy-Item (Join-Path $out 'SDL3.dll') (Join-Path $GameDir 'Engine\SDL3.dll') -Force
     Write-Host "Deployed to $GameDir\Engine\dinput8.dll"
 }

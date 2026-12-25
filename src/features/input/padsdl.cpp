@@ -48,12 +48,11 @@ static void LogDevices()
     SDL_free(ids);
 }
 
-/** @brief Loads SDL3.dll and starts its gamepad subsystem, once. */
+/** @brief Starts SDL's gamepad subsystem, once. */
 static bool Start()
 {
     if (s_tried) return s_ready;
     s_tried = true;
-    if (!LoadLibraryW(L"SDL3.dll")) { Log("gamepad: SDL3.dll not found, no controller support"); return false; }
     LogSdlEnvironment();
     PadClearLauncherHints();
     SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "0");

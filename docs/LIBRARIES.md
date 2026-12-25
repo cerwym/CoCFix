@@ -21,7 +21,7 @@ The imports below were read from the exe's import table. The engine's own GUI la
 | Library | Used for |
 |---|---|
 | [Dear ImGui](https://github.com/ocornut/imgui) 1.93.1 (MIT), vendored in `third_party/imgui` | The F10 panel and controller glyph overlay (Win32 and DX9 backends) |
-| [SDL3](https://libsdl.org) 3.4.22 (zlib), `SDL3.dll` next to `dinput8.dll`, delay-loaded | Controller input and rumble |
+| [SDL3](https://libsdl.org) 3.4.22 (zlib), built from source and linked into `dinput8.dll` (`cmake/sdl3.cmake`) | Controller input and rumble |
 | `dbghelp.dll` (loaded at run time) | Minidumps in crash reports |
 | `d3dx9_28.dll` (the game's own) | Shader compilation for the lighting feature |
 | MSVC static CRT | The DLL has no runtime dependency, which matters under Proton |
