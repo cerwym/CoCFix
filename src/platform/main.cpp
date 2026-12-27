@@ -29,7 +29,8 @@ BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID)
         g_prevForeground = GetForegroundWindow();   // for [Dev] ReturnFocus
         ResolveDir(hinst);
         LogInit(g_dir + L"cocfix.log");
-        Log("CoCFix %s loaded into pid %lu", COCFIX_VERSION, GetCurrentProcessId());
+        Log("CoCFix %s loaded into pid %lu", COCFIX_BUILD_VERSION, GetCurrentProcessId());
+        Log("Windows up %.1f days", GetTickCount64() / 86400000.0);
         ConfigLoad();
         Game_DetectDcotePatch();
         Audio_InstallImportHook();

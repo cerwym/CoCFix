@@ -19,7 +19,7 @@ Version **1.1.0**.
 - **Lighting.** Under Options > Video > Lighting, switch between **PC** (the original shaders), **Xbox**
   (the console look, default) and **Custom** (your own profile). The choice applies immediately.
 - **Audio.** Stereo (default) or 5.1 under Options > Game Options > Speakers.
-- **Controller.** Xbox controllers (and Steam Deck) through XInput: analogue movement, rumble,
+- **Controller.** Xbox, PlayStation, Switch, Steam and other controllers (through SDL3): analogue movement, rumble,
   lean mode, the Xbox controller layouts, and button prompts that follow the device you used last.
 - **Crash reports.** A crash handler that restores the desktop and writes a readable report.
 - **Cheats and fixes from DCoTEPatch.** Debug menu, god mode, unlocks, the blue-light and skybox

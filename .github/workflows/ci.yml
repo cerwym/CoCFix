@@ -3,19 +3,30 @@ on:
   push:
     branches: [master, main]
   pull_request:
+  workflow_dispatch:
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # git-cliff needs the tags and history to work out the next version
+      - name: Install git-cliff
+        run: pip install git-cliff
       - uses: ilammy/msvc-dev-cmd@v1
         with: { arch: x86 }
       - name: Build, test, package
         shell: pwsh
+        env:
+          COCFIX_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          COCFIX_PR: ${{ github.event.pull_request.number }}
         run: ./build/ci.ps1
+      - name: Read the build version
+        id: version
+        shell: pwsh
+        run: '"value=$(Get-Content out/build/version.txt)" >> $env:GITHUB_OUTPUT'
       - uses: actions/upload-artifact@v4
         with:
-          name: CoCFix
+          name: CoCFix-${{ steps.version.outputs.value }}
           path: |
             out/dist/*.zip
             out/dist/*-setup.exe

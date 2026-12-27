@@ -1,13 +1,14 @@
 /**
  * @file gamepad.cpp
- * @brief XInput gamepad support, implemented as synthetic keyboard and mouse input.
+ * @brief Gamepad support, implemented as synthetic keyboard and mouse input.
  *
  * The PC build only creates keyboard and mouse devices, so the pad drives those: buttons and the
  * left stick hold keys or mouse buttons, the right stick produces mouse motion. The result is
  * fed through the DirectInput hooks, so the game's own key bindings decide what each key does.
- * Any controller exposed as XInput works, including Steam Input devices.
+ * Controllers are read through SDL3 (padsdl.cpp).
  */
 #include "platform/common.h"
+#include "features/input/padsdl.h"
 #include "game/addresses.h"
 #include <cmath>
 #include <cstring>
@@ -58,69 +59,22 @@ const char* KeyCodeToName(int code)
     return "";
 }
 
-// ---- XInput --------------------------------------------------------------------------
-/** @brief Layout of XINPUT_STATE. */
-struct XState { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; };
-typedef DWORD(WINAPI* XGetState_t)(DWORD, XState*);
-/** @brief Layout of XINPUT_VIBRATION. */
-struct XVib { WORD left, right; };
-typedef DWORD(WINAPI* XSetState_t)(DWORD, XVib*);
-static XGetState_t s_xget = nullptr;
-static XSetState_t s_xset = nullptr;
-static const char* s_api = "none";
-static bool s_loaded = false;
-static int  s_index = -1;
-static DWORD s_nextScan = 0;
-
 static SRWLOCK s_lock = SRWLOCK_INIT;
 static PadInfo s_info = {};
 static bool s_virtual = false;
-static XState s_vstate = {};
+static PadState s_vstate = {};
 static double s_lastLook = 0;
 static float s_accX = 0, s_accY = 0;
 
-/** @brief Loads the newest available XInput DLL and resolves its entry points. */
-static void LoadXInput()
-{
-    s_loaded = true;
-    const wchar_t* dlls[] = { L"xinput1_4.dll", L"xinput1_3.dll", L"xinput9_1_0.dll" };
-    for (auto d : dlls) {
-        if (HMODULE m = LoadLibraryW(d)) {
-            s_xget = (XGetState_t)GetProcAddress(m, "XInputGetState");
-            s_xset = (XSetState_t)GetProcAddress(m, "XInputSetState");
-            if (s_xget) {
-                static char name[32];
-                WideCharToMultiByte(CP_ACP, 0, d, -1, name, sizeof name, nullptr, nullptr);
-                s_api = name;
-                Log("gamepad: using %s", name);
-                return;
-            }
-        }
-    }
-    Log("gamepad: no XInput DLL found");
-}
-
 static void LoadCurve();
 
-/** @brief Reads the current pad state (virtual pad if enabled), scanning for a controller when none is bound. */
-static bool ReadPad(XState& st)
+/** @brief Reads the current pad state (virtual pad if enabled). */
+static bool ReadPad(PadState& st)
 {
-    if (s_virtual) { st = s_vstate; s_info.index = -1; return true; }
-    if (!s_loaded) { LoadXInput(); LoadCurve(); }
-    if (!s_xget) return false;
-    if (s_index >= 0 && s_xget(s_index, &st) == ERROR_SUCCESS) return true;
-    // Scanning disconnected slots is slow on some systems; do it at most twice a second.
-    DWORD now = GetTickCount();
-    if (s_index >= 0) { Log("gamepad: controller %d disconnected", s_index); s_index = -1; }
-    if ((int)(now - s_nextScan) < 0) return false;
-    s_nextScan = now + 500;
-    for (int i = 0; i < 4; i++)
-        if (s_xget(i, &st) == ERROR_SUCCESS) {
-            s_index = i;
-            Log("gamepad: controller %d connected", i);
-            return true;
-        }
-    return false;
+    if (s_virtual) { st = s_vstate; return true; }
+    static bool s_curveTried = false;
+    if (!s_curveTried) { s_curveTried = true; LoadCurve(); }
+    return PadSdl_Read(st);
 }
 
 // ---- Xbox stick curve ----------------------------------------------------------------------
@@ -165,7 +119,6 @@ static float StickCurve(float m)
 
 static volatile float s_moveScale = -1.0f;
 static volatile LONG  s_motors = 0;        // left | right << 16, from the rumble mixer
-static LONG  s_sentMotors = -1;
 static volatile float s_lean = NAN;
 /** @brief Speed factor for the game's speed getter, or a negative value when not in use. */
 float Pad_MoveScale() { return s_moveScale; }
@@ -342,7 +295,7 @@ void Pad_Poll(PadOutput& out)
     memset(&out, 0, sizeof out);
     if (!g_cfg.padEnabled) return;
     AcquireSRWLockExclusive(&s_lock);
-    XState st = {};
+    PadState st = {};
     bool ok = ReadPad(st);
     double now = Uptime();
     double dt = s_lastLook > 0 ? now - s_lastLook : 0;
@@ -350,20 +303,16 @@ void Pad_Poll(PadOutput& out)
     if (dt > 0.1) dt = 0.1;
 
     s_info.connected = ok;
-    s_info.index = s_virtual ? -1 : s_index;
-    s_info.api = s_virtual ? "virtual (dev)" : s_api;
-    if (!ok) { s_info.buttons = 0; s_moveScale = -1.0f; s_lean = NAN; s_sentMotors = -1; ReleaseSRWLockExclusive(&s_lock); return; }
+    s_info.index = s_virtual ? -1 : PadSdl_Id();
+    s_info.api = s_virtual ? "virtual (dev)" : PadSdl_Name();
+    if (!ok) { s_info.buttons = 0; s_moveScale = -1.0f; s_lean = NAN; ReleaseSRWLockExclusive(&s_lock); return; }
 
     // Vibration: the rumble the game asked for this frame (see padgame.cpp).
     LONG mot = s_motors;
     if (!g_cfg.rumble || g_cfg.rumbleStrength <= 0) mot = 0;
-    if (mot != s_sentMotors && s_xset && !s_virtual && s_index >= 0) {
-        XVib v;
-        v.left  = (WORD)fminf(65535.0f, (mot & 0xFFFF) * g_cfg.rumbleStrength);
-        v.right = (WORD)fminf(65535.0f, ((DWORD)mot >> 16) * g_cfg.rumbleStrength);
-        s_xset(s_index, &v);
-        s_sentMotors = mot;
-    }
+    if (!s_virtual)
+        PadSdl_Rumble((WORD)fminf(65535.0f, (mot & 0xFFFF) * g_cfg.rumbleStrength),
+                      (WORD)fminf(65535.0f, ((DWORD)mot >> 16) * g_cfg.rumbleStrength));
 
     float lx, ly, rx, ry;
     Stick(Axis(st.lx), Axis(st.ly), g_cfg.padDeadzone, &lx, &ly);

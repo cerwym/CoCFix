@@ -8,6 +8,10 @@
 
 Builds the 32-bit DLL, runs the unit tests, then writes `out\dist\CoCFix-<version>.zip` (with `Engine\dinput8.dll`, README and settings reference), builds `out\dist\CoCFix-<version>-setup.exe`, runs the installer tests (`tests\installer\run_all.ps1`) and writes `out\dist\SHA256SUMS.txt` with one `<sha256>  <file name>` line for the zip and one for the setup exe. The script reads the file back the way the installer's update check does and fails when a hash is not found. The same pipeline can run in stages: `-Stage Build` (DLL and unit tests, leaves `out\build\dinput8.dll`), `-Stage Package -DllPath <dll>` (zip, setup exe and installer tests around that DLL) and `-Stage Hash` (checksums over the zip and setup exe already in `out\dist`). Without `-Stage` all three run in order; `-SkipBuild` reuses an existing `out\build`. It needs Visual Studio's C++ tools, CMake and Inno Setup 6 (installed with Chocolatey when missing), but no game install.
 
+## Development builds
+
+A build that is not a release shows the next version with a marker in the log, the settings window and crash reports: `1.2.0-pr5.1a2b3c4` from a pull request, `1.2.0-dev.1a2b3c4` otherwise (`-dirty` is added for uncommitted changes). The CI artifact carries the same name. The DLL's version resource and the file names inside the artifact keep `COCFIX_VERSION`, which the installer relies on. The next version is what `release.ps1` would pick, or the next patch when git-cliff is not installed.
+
 ## Commit messages
 
 Use [Conventional Commits](https://www.conventionalcommits.org): `feat(audio): add speaker choice`, `fix: crash on alt-tab`, `feat!: ...` for a breaking change. `feat` bumps the minor version and `fix` the patch. `chore`, `ci`, `build`, `test` and `refactor` stay out of the release notes.
