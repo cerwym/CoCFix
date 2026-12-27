@@ -11,7 +11,7 @@
 #include <vector>
 #include <utility>
 
-#define COCFIX_VERSION "1.1.0"
+#define COCFIX_VERSION "1.2.0"
 /// The version shown to people. CMakeLists.txt sets it to <next>-pr<N>.<commit> or -dev.<commit> for builds that
 /// are not releases.
 #ifndef COCFIX_BUILD_VERSION
